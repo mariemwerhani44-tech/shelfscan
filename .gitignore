@@ -1,0 +1,13 @@
+data/raw
+data/processed
+models/*.onnx
+models/*.pt
+runs/
+mlruns/
+mlflow/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.env
+.venv/

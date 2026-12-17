@@ -1,0 +1,23 @@
+stages:
+  check_data:
+    cmd: python -m src.data.dataset --data src/data/data.yaml
+    deps:
+      - data/raw
+      - src/data/dataset.py
+  train:
+    cmd: python -m src.models.train --data src/data/data.yaml --model yolov8n.pt --epochs 50 --run-name baseline
+    deps:
+      - data/raw
+      - src/models/train.py
+    outs:
+      - models/baseline.pt
+  export:
+    cmd: python -m src.models.evaluate --weights models/baseline.pt --data src/data/data.yaml --out models
+    deps:
+      - models/baseline.pt
+      - src/models/evaluate.py
+    outs:
+      - models/best.onnx
+    metrics:
+      - models/metadata.json:
+          cache: false
