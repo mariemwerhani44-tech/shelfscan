@@ -26,7 +26,13 @@ def _prepare(img: np.ndarray, long_side: int = LONG_SIDE) -> np.ndarray:
     if scale > 1.0:
         img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
+<<<<<<< HEAD
     lab[:, :, 0] = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4)).apply(lab[:, :, 0])
+=======
+    lab[:, :, 0] = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4)).apply(
+        lab[:, :, 0]
+    )
+>>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 

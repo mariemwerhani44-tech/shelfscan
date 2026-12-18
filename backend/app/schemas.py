@@ -23,7 +23,13 @@ class Detection(BaseModel):
     year: Optional[int] = None
     isbn: Optional[str] = None
     cover_url: Optional[str] = None
+<<<<<<< HEAD
     match_score: Optional[float] = Field(None, description="0-1 similarity between OCR text and the matched book")
+=======
+    match_score: Optional[float] = Field(
+        None, description="0-1 similarity between OCR text and the matched book"
+    )
+>>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
 
 
 class PredictResponse(BaseModel):
@@ -33,7 +39,13 @@ class PredictResponse(BaseModel):
     image_width: int
     image_height: int
     inference_ms: float = Field(description="Detection model time only")
+<<<<<<< HEAD
     server_ms: float = Field(description="Total server time incl. decoding, OCR and lookup")
+=======
+    server_ms: float = Field(
+        description="Total server time incl. decoding, OCR and lookup"
+    )
+>>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
 
 
 class HealthResponse(BaseModel):

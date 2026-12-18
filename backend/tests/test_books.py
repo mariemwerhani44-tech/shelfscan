@@ -46,7 +46,13 @@ def test_ocr_reads_rendered_text():
     from app.ocr import read_spine
 
     img = np.full((120, 480, 3), 255, np.uint8)
+<<<<<<< HEAD
     cv2.putText(img, "DUNE HERBERT", (10, 80), cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 0, 0), 4)
+=======
+    cv2.putText(
+        img, "DUNE HERBERT", (10, 80), cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 0, 0), 4
+    )
+>>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     out = read_spine(img)
     assert out["text"] and "DUNE" in out["text"].upper()
 
@@ -54,6 +60,7 @@ def test_ocr_reads_rendered_text():
 def test_single_short_word_never_matches():
     docs = [{"title": "Omls of Paris", "author_name": ["Someone Else"]}]
     assert best_match("OMLS", docs) is None
+<<<<<<< HEAD
 
 
 def test_glued_words_still_match():
@@ -96,3 +103,5 @@ def test_lookup_falls_back_to_author_query():
     res = asyncio.run(run())
     assert res["title"] == "Neutral Buoyancy"
     assert calls == ["neutralbuoyancy tim ecott", "tim ecott"]
+=======
+>>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
