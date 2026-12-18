@@ -1,18 +1,14 @@
-import asyncio
+﻿import asyncio
 import logging
 import os
 import time
-<<<<<<< HEAD
 import uuid
-=======
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 import cv2
 import numpy as np
 import onnxruntime as ort
-<<<<<<< HEAD
 from fastapi import (
     Depends,
     FastAPI,
@@ -23,20 +19,13 @@ from fastapi import (
     Request,
     UploadFile,
 )
-=======
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
-<<<<<<< HEAD
 from . import monitoring
 from .books import identify_books
 from .features import image_stats
-=======
-from .books import identify_books
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
 from .inference import Detector, draw
 from .ocr import get_engine, read_spine
 from .schemas import HealthResponse, ModelMetadata, PredictResponse
@@ -47,10 +36,7 @@ META_PATH = os.getenv("META_PATH", "/models/metadata.json")
 OCR_WORKERS = int(os.getenv("OCR_WORKERS", "4"))
 OCR_MIN_CONF = float(os.getenv("OCR_MIN_CONF", "0.6"))
 WARMUP_OCR = os.getenv("WARMUP_OCR", "1") == "1"
-<<<<<<< HEAD
 ENVIRONMENT = os.getenv("ENVIRONMENT", "dev")
-=======
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
 
 
 @asynccontextmanager
@@ -64,10 +50,7 @@ async def lifespan(app: FastAPI):
             logger.exception("Could not load model")
     else:
         logger.warning("No model at %s", MODEL_PATH)
-<<<<<<< HEAD
     monitoring.set_model(app.state.detector)
-=======
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     if WARMUP_OCR:  # load OCR models now so the first scan is not slow
         asyncio.get_running_loop().run_in_executor(None, get_engine)
     yield
@@ -76,7 +59,6 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="ShelfScan API",
     description="Detect book spines on a shelf photo, read them and identify the books.",
-<<<<<<< HEAD
     version="3.0.0",
     lifespan=lifespan,
 )
@@ -111,14 +93,6 @@ async def track_requests(request: Request, call_next):
         )
     response.headers["X-Request-ID"] = request.state.request_id
     return response
-=======
-    version="2.0.0",
-    lifespan=lifespan,
-)
-app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
-)
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
 
 
 def get_detector(request: Request) -> Detector:
@@ -130,13 +104,7 @@ def get_detector(request: Request) -> Detector:
 
 async def read_image(file: UploadFile) -> np.ndarray:
     data = await file.read()
-<<<<<<< HEAD
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) if data else None
-=======
-    img = (
-        cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) if data else None
-    )
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     if img is None:
         raise HTTPException(status_code=400, detail="File is not a valid image")
     return img
@@ -161,13 +129,7 @@ def read_all_spines(img: np.ndarray, dets: list) -> None:
         list(pool.map(lambda d: _read_one(img, d), dets))
 
 
-<<<<<<< HEAD
 async def analyse(det: Detector, img: np.ndarray, conf: float, iou: float, ocr: bool, identify: bool):
-=======
-async def analyse(
-    det: Detector, img: np.ndarray, conf: float, iou: float, ocr: bool, identify: bool
-):
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     timings = {"ocr_ms": 0.0, "lookup_ms": 0.0}
     dets, ms = await run_in_threadpool(det.predict, img, conf, iou)
     if (ocr or identify) and dets:
@@ -176,14 +138,7 @@ async def analyse(
         timings["ocr_ms"] = round((time.perf_counter() - t) * 1000, 2)
     if identify and dets:
         t = time.perf_counter()
-<<<<<<< HEAD
         texts = [d["text"] if (d.get("ocr_confidence") or 0) >= OCR_MIN_CONF else None for d in dets]
-=======
-        texts = [
-            d["text"] if (d.get("ocr_confidence") or 0) >= OCR_MIN_CONF else None
-            for d in dets
-        ]
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
         matches = await identify_books(texts)
         for d, m in zip(dets, matches):
             if m:
@@ -216,7 +171,6 @@ def metadata(det: Detector = Depends(get_detector)):
     )
 
 
-<<<<<<< HEAD
 @app.post("/model/reload", tags=["system"])
 def reload_model(request: Request, x_admin_token: str = Header(None)):
     """Load the model file again (used after a retraining). The old model is kept if loading fails."""
@@ -248,27 +202,13 @@ async def predict(
     iou: float = Query(0.35, ge=0.1, le=1.0),
     ocr: bool = Query(False, description="Read the text on each spine"),
     identify: bool = Query(False, description="Read spines AND match them to real books (needs internet)"),
-=======
-@app.post("/predict", response_model=PredictResponse, tags=["inference"])
-async def predict(
-    file: UploadFile = File(...),
-    conf: float = Query(0.25, ge=0.01, le=1.0),
-    iou: float = Query(0.45, ge=0.1, le=1.0),
-    ocr: bool = Query(False, description="Read the text on each spine"),
-    identify: bool = Query(
-        False, description="Read spines AND match them to real books (needs internet)"
-    ),
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     det: Detector = Depends(get_detector),
 ):
     t0 = time.perf_counter()
     img = await read_image(file)
     dets, ms, timings = await analyse(det, img, conf, iou, ocr, identify)
-<<<<<<< HEAD
     server_ms = (time.perf_counter() - t0) * 1000
     monitoring.record_prediction(request.state.request_id, det.version, image_stats(img), dets, ms, server_ms)
-=======
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     return PredictResponse(
         count=len(dets),
         identified=sum(1 for d in dets if d.get("title")),
@@ -276,11 +216,7 @@ async def predict(
         image_width=img.shape[1],
         image_height=img.shape[0],
         inference_ms=round(ms, 2),
-<<<<<<< HEAD
         server_ms=round(server_ms, 2),
-=======
-        server_ms=round((time.perf_counter() - t0) * 1000, 2),
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
         **timings,
     )
 
@@ -289,11 +225,7 @@ async def predict(
 async def predict_visualize(
     file: UploadFile = File(...),
     conf: float = Query(0.25, ge=0.01, le=1.0),
-<<<<<<< HEAD
     iou: float = Query(0.35, ge=0.1, le=1.0),
-=======
-    iou: float = Query(0.45, ge=0.1, le=1.0),
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     identify: bool = Query(False),
     det: Detector = Depends(get_detector),
 ):

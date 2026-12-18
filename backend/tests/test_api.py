@@ -1,4 +1,4 @@
-import cv2
+﻿import cv2
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -61,49 +61,25 @@ def test_metadata(loaded_client):
 
 
 def test_predict_ok(loaded_client):
-<<<<<<< HEAD
     r = loaded_client.post("/predict", files={"file": ("a.png", png_bytes(), "image/png")})
-=======
-    r = loaded_client.post(
-        "/predict", files={"file": ("a.png", png_bytes(), "image/png")}
-    )
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     body = r.json()
     assert r.status_code == 200
     assert body["count"] == 1 and body["image_width"] == 100
 
 
 def test_predict_rejects_non_image(loaded_client):
-<<<<<<< HEAD
     r = loaded_client.post("/predict", files={"file": ("a.txt", b"hello", "text/plain")})
-=======
-    r = loaded_client.post(
-        "/predict", files={"file": ("a.txt", b"hello", "text/plain")}
-    )
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     assert r.status_code == 400
 
 
 def test_visualize_returns_png(loaded_client):
-<<<<<<< HEAD
     r = loaded_client.post("/predict/visualize", files={"file": ("a.png", png_bytes(), "image/png")})
-=======
-    r = loaded_client.post(
-        "/predict/visualize", files={"file": ("a.png", png_bytes(), "image/png")}
-    )
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     assert r.status_code == 200
     assert r.headers["content-type"] == "image/png"
 
 
 def test_identify_flow(loaded_client, monkeypatch):
-<<<<<<< HEAD
     monkeypatch.setattr("app.main.read_spine", lambda crop: {"text": "DUNE HERBERT", "confidence": 0.9})
-=======
-    monkeypatch.setattr(
-        "app.main.read_spine", lambda crop: {"text": "DUNE HERBERT", "confidence": 0.9}
-    )
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
 
     async def fake_identify(texts):
         return [
@@ -118,13 +94,7 @@ def test_identify_flow(loaded_client, monkeypatch):
         ]
 
     monkeypatch.setattr("app.main.identify_books", fake_identify)
-<<<<<<< HEAD
     r = loaded_client.post("/predict?identify=true", files={"file": ("a.png", png_bytes(), "image/png")})
-=======
-    r = loaded_client.post(
-        "/predict?identify=true", files={"file": ("a.png", png_bytes(), "image/png")}
-    )
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
     body = r.json()
     assert r.status_code == 200
     assert body["identified"] == 1

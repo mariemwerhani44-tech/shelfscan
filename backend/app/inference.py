@@ -1,9 +1,6 @@
-"""ONNX Runtime wrapper for YOLOv8 detection models (output shape 1 x (4+nc) x N)."""
+﻿"""ONNX Runtime wrapper for YOLOv8 detection models (output shape 1 x (4+nc) x N)."""
 
-<<<<<<< HEAD
 import hashlib
-=======
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
 import json
 import os
 import time
@@ -25,7 +22,6 @@ PALETTE = [
 
 class Detector:
     def __init__(self, model_path: str, meta_path: str = None):
-<<<<<<< HEAD
         providers = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
         self.session = ort.InferenceSession(model_path, providers=providers)
         self.input = self.session.get_inputs()[0]
@@ -33,17 +29,6 @@ class Detector:
         with open(model_path, "rb") as f:
             sha = hashlib.sha256(f.read()).hexdigest()[:8]
         self.version = f"{os.path.basename(model_path)}@{sha}"
-=======
-        providers = [
-            p
-            for p in ("CUDAExecutionProvider", "CPUExecutionProvider")
-            if p in ort.get_available_providers()
-        ]
-        self.session = ort.InferenceSession(model_path, providers=providers)
-        self.input = self.session.get_inputs()[0]
-        self.dtype = np.float16 if "float16" in self.input.type else np.float32
-        self.version = os.path.basename(model_path)
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
         self.metadata: Dict = {}
         if meta_path and os.path.exists(meta_path):
             with open(meta_path) as f:
@@ -62,13 +47,7 @@ class Detector:
         canvas[top : top + nh, left : left + nw] = resized
         return canvas, r, (left, top)
 
-<<<<<<< HEAD
     def predict(self, img_bgr: np.ndarray, conf: float = 0.25, iou: float = 0.45) -> Tuple[List[dict], float]:
-=======
-    def predict(
-        self, img_bgr: np.ndarray, conf: float = 0.25, iou: float = 0.45
-    ) -> Tuple[List[dict], float]:
->>>>>>> 1ebf13260006f1eb8f845846aa64992c0a6760b5
         t0 = time.perf_counter()
         h, w = img_bgr.shape[:2]
         canvas, r, (px, py) = self._letterbox(img_bgr)
