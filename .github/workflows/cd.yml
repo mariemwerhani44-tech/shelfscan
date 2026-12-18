@@ -1,0 +1,83 @@
+name: CD
+# main -> build and push images -> staging smoke test -> production promotion (manual approval)
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, packages: write }
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      owner: ${{ steps.meta.outputs.owner }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: |
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: ghcr.io/${{ steps.meta.outputs.owner }}/shelfscan-backend:${{ steps.meta.outputs.tag }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: ghcr.io/${{ steps.meta.outputs.owner }}/shelfscan-frontend:${{ steps.meta.outputs.tag }}
+
+  deploy-staging:
+    needs: build-push
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      IMAGE: ghcr.io/${{ needs.build-push.outputs.owner }}/shelfscan-backend:${{ needs.build-push.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Start the new image with a stand-in model
+        run: |
+          pip install onnx numpy
+          python scripts/make_dummy_model.py models
+          docker run -d --name api -p 8100:8000 -v "$PWD/models:/models:ro" -e ENVIRONMENT=staging "$IMAGE"
+      - name: Smoke test (health, prediction, latency)
+        run: |
+          for i in $(seq 1 30); do curl -sf localhost:8100/health && break; sleep 3; done
+          curl -sf localhost:8100/health | grep '"model_loaded":true'
+          python - <<'PY'
+          import json, urllib.request, zlib, struct
+          def png(w=64, h=64):
+              raw = b"".join(b"\x00" + b"\x80\x80\x80" * w for _ in range(h))
+              chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+              return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+          boundary = "xBOUNDARYx"
+          body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n").encode() + png() + f"\r\n--{boundary}--\r\n".encode()
+          req = urllib.request.Request("http://localhost:8100/predict", body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
+          out = json.load(urllib.request.urlopen(req))
+          assert out["count"] == 2 and out["server_ms"] < 5000, out
+          print("smoke test OK", out["server_ms"], "ms")
+          PY
+      - if: failure()
+        run: docker logs api
+
+  deploy-production:
+    needs: [build-push, deploy-staging]
+    runs-on: ubuntu-latest
+    environment: production      # add required reviewers in Settings > Environments for a manual approval
+    steps:
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/setup-buildx-action@v3
+      - name: Promote the tested images to the "production" tag
+        run: |
+          OWNER=${{ needs.build-push.outputs.owner }}; TAG=${{ needs.build-push.outputs.tag }}
+          for svc in backend frontend; do
+            docker buildx imagetools create -t ghcr.io/$OWNER/shelfscan-$svc:production ghcr.io/$OWNER/shelfscan-$svc:$TAG
+          done

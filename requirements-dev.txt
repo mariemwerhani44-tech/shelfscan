@@ -1,0 +1,9 @@
+-r backend/requirements.txt
+pandas
+scipy
+pyyaml
+onnx
+matplotlib
+mlflow==2.16.0
+prefect>=3.1,<4
+evidently==0.4.40

@@ -1,0 +1,80 @@
+# Default (DL project):   docker compose up --build
+# Full MLOps stack:       docker compose --profile mlops up --build
+services:
+  backend:
+    build: ./backend
+    ports: ["8000:8000"]
+    volumes:
+      - ./models:/models:ro
+      - ./logs:/logs
+      - ./monitoring/reports:/reports:ro
+    environment:
+      MODEL_PATH: /models/best.onnx
+      META_PATH: /models/metadata.json
+      ENVIRONMENT: dev
+      PREDICTION_LOG: /logs/predictions.jsonl
+      DRIFT_REPORT: /reports/drift.json
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-dev-token}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      retries: 5
+
+  frontend:
+    build: ./frontend
+    ports: ["3000:80"]
+    depends_on: [backend]
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.16.0
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db --serve-artifacts --artifacts-destination /mlflow/artifacts
+    ports: ["5000:5000"]
+    volumes: ["./mlflow:/mlflow"]
+
+  # ---- MLOps profile: orchestration + monitoring ----
+  prefect:
+    profiles: ["mlops"]
+    image: prefecthq/prefect:3-python3.11
+    command: prefect server start --host 0.0.0.0
+    ports: ["4200:4200"]
+    volumes: ["prefect-data:/root/.prefect"]
+
+  orchestrator:
+    profiles: ["mlops"]
+    build: { context: ., dockerfile: training/Dockerfile }
+    command: python -m orchestration.serve
+    depends_on: [prefect, mlflow, backend]
+    environment:
+      PREFECT_API_URL: http://prefect:4200/api
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      BACKEND_URL: http://backend:8000
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-dev-token}
+      PREDICTION_LOG: /logs/predictions.jsonl
+      REPORT_DIR: /app/monitoring/reports
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./logs:/logs
+      - ./monitoring:/app/monitoring
+
+  prometheus:
+    profiles: ["mlops"]
+    image: prom/prometheus:v2.54.1
+    ports: ["9090:9090"]
+    volumes: ["./monitoring/prometheus:/etc/prometheus:ro"]
+    depends_on: [backend]
+
+  grafana:
+    profiles: ["mlops"]
+    image: grafana/grafana:11.2.0
+    ports: ["3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/shelfscan.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+
+volumes:
+  prefect-data:

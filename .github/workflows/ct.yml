@@ -1,0 +1,19 @@
+name: CT
+# Continuous Training: start the Prefect retraining flow weekly, on demand, or when monitoring/labeling dispatches an event.
+on:
+  schedule: [{ cron: "0 3 * * 0" }]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [new-data, metrics-degraded]
+jobs:
+  trigger-retraining:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install "prefect>=3.1,<4"
+      - env:
+          PREFECT_API_URL: ${{ secrets.PREFECT_API_URL }}
+          PREFECT_API_KEY: ${{ secrets.PREFECT_API_KEY }}
+        run: python scripts/trigger_ct.py --reason "${{ github.event_name }}"

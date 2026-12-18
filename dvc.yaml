@@ -1,0 +1,32 @@
+# Reproducible pipeline: validate data -> train -> evaluate/export.
+# Raw data is tracked separately with `dvc add data/raw`.
+stages:
+  prepare:
+    cmd: python -m src.data.dataset --data src/data/data.yaml
+    deps:
+      - data/raw
+      - src/data/dataset.py
+      - src/data/data.yaml
+  train:
+    cmd: python -m src.models.train
+    deps:
+      - data/raw
+      - src/models/train.py
+      - src/data/data.yaml
+    params:
+      - train
+      - augment
+    outs:
+      - models/candidate.pt
+  evaluate:
+    cmd: python -m src.models.evaluate --weights models/candidate.pt
+    deps:
+      - models/candidate.pt
+      - src/models/evaluate.py
+    params:
+      - evaluate
+    outs:
+      - models/best.onnx
+    metrics:
+      - models/metadata.json:
+          cache: false

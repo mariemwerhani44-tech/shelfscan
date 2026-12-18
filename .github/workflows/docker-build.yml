@@ -1,0 +1,10 @@
+name: Docker build
+on:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build backend frontend
+      - run: docker build -f training/Dockerfile -t shelfscan-train .

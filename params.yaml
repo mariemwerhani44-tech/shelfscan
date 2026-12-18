@@ -1,0 +1,31 @@
+# Single source of truth for every tunable value. `dvc repro` re-runs a stage when its params change.
+data:
+  config: src/data/data.yaml
+train:
+  model: yolov8n.pt
+  epochs: 50
+  imgsz: 640
+  batch: 16
+  run_name: candidate
+  register_as: shelfscan-detector
+augment:
+  mosaic: 1.0
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4
+  degrees: 5.0
+  fliplr: 0.0
+evaluate:
+  imgsz: 640
+quality_gate:
+  metric: mAP50_95
+  min_abs: 0.20          # a candidate below this is never promoted
+  min_improvement: 0.0   # candidate must beat the production model by at least this
+continuous_training:
+  min_new_images: 50     # new labeled images needed to trigger a retraining
+monitoring:
+  window: 500            # last N predictions compared with the reference
+  min_samples: 30
+  p_value: 0.05
+  drift_share_threshold: 0.3
+  min_mean_confidence: 0.4
